@@ -1,0 +1,54 @@
+@model Library.Infrastructure.Models.BookModel
+
+@{
+    ViewData["Title"] = "Деталі книги";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0">Інформація про книгу</h4>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-4">ID:</dt>
+                        <dd class="col-sm-8"><code>@Model.Id</code></dd>
+
+                        <dt class="col-sm-4">Назва:</dt>
+                        <dd class="col-sm-8 fw-bold">@Model.Title</dd>
+
+                        <dt class="col-sm-4">Автор:</dt>
+                        <dd class="col-sm-8">@Model.Author</dd>
+
+                        <dt class="col-sm-4">ISBN:</dt>
+                        <dd class="col-sm-8"><code>@Model.ISBN</code></dd>
+
+                        <dt class="col-sm-4">Рік видання:</dt>
+                        <dd class="col-sm-8">@Model.PublicationYear</dd>
+
+                        <dt class="col-sm-4">Сторінок:</dt>
+                        <dd class="col-sm-8">@Model.PageCount</dd>
+
+                        <dt class="col-sm-4">Статус:</dt>
+                        <dd class="col-sm-8">
+                            @if (Model.IsAvailable)
+                            {
+                                <span class="badge bg-success">Доступна</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">В оренді</span>
+                            }
+                        </dd>
+                    </dl>
+                    <div class="d-flex justify-content-between mt-3">
+                        <a asp-action="Index" class="btn btn-secondary">До списку</a>
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Редагувати</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

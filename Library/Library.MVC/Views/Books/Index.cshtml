@@ -1,0 +1,53 @@
+@model IEnumerable<Library.Infrastructure.Models.BookModel>
+
+@{
+    ViewData["Title"] = "Каталог книг";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>📚 Каталог книг (Library.MVC)</h2>
+        <a asp-action="Create" class="btn btn-primary">➕ Додати нову книгу</a>
+    </div>
+
+    <table class="table table-hover table-striped shadow-sm rounded">
+        <thead class="table-dark">
+            <tr>
+                <th>Назва</th>
+                <th>Автор</th>
+                <th>ISBN</th>
+                <th>Рік видання</th>
+                <th>Сторінок</th>
+                <th>Доступна</th>
+                <th class="text-end">Дії</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td class="fw-bold">@item.Title</td>
+                    <td>@item.Author</td>
+                    <td><code>@item.ISBN</code></td>
+                    <td>@item.PublicationYear</td>
+                    <td>@item.PageCount</td>
+                    <td>
+                        @if (item.IsAvailable)
+                        {
+                            <span class="badge bg-success">Так</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">В оренді</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-warning">✏️ Редагувати</a>
+                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info">🔍 Деталі</a>
+                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">🗑️ Видалити</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
