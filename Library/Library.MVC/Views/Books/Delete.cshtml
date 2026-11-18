@@ -1,0 +1,38 @@
+@model Library.Infrastructure.Models.BookModel
+
+@{
+    ViewData["Title"] = "Видалити книгу";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-danger shadow-sm">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">Підтвердження видалення книги</h4>
+                </div>
+                <div class="card-body">
+                    <p class="text-danger fw-bold">Ви дійсно впевнені, що бажаєте видалити цю книгу?</p>
+                    <dl class="row">
+                        <dt class="col-sm-4">Назва:</dt>
+                        <dd class="col-sm-8 fw-bold">@Model.Title</dd>
+
+                        <dt class="col-sm-4">Автор:</dt>
+                        <dd class="col-sm-8">@Model.Author</dd>
+
+                        <dt class="col-sm-4">Рік:</dt>
+                        <dd class="col-sm-8">@Model.PublicationYear</dd>
+                    </dl>
+
+                    <form asp-action="Delete">
+                        <input type="hidden" asp-for="Id" />
+                        <div class="d-flex justify-content-between mt-3">
+                            <a asp-action="Index" class="btn btn-secondary">Скасувати</a>
+                            <button type="submit" class="btn btn-danger">Підтвердити видалення</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
