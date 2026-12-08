@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Library.Common.Services;
 using Library.Infrastructure.Models;
@@ -16,15 +19,18 @@ namespace Library.REST.Controllers
     public class BooksController : ControllerBase
     {
         private readonly ICrudServiceAsync<BookModel> _bookService;
+        private readonly UserManager<LibraryUser> _userManager;
 
-        public BooksController(ICrudServiceAsync<BookModel> bookService)
+        public BooksController(ICrudServiceAsync<BookModel> bookService, UserManager<LibraryUser> userManager)
         {
             _bookService = bookService ?? throw new ArgumentNullException(nameof(bookService));
+            _userManager = userManager ?? throw new ArgumentNullException(nameof(userManager));
         }
 
         // GET /api/books?page=1&amount=10
-        // Отримання списку книг з підтримкою пагінації (HTTP 200 OK)
+        // Отримання списку книг з підтримкою пагінації — відкритий для всіх (без авторизації)
         [HttpGet]
+        [AllowAnonymous]
         [ProducesResponseType(typeof(IEnumerable<BookDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] int amount = 10)
         {
@@ -44,8 +50,9 @@ namespace Library.REST.Controllers
         }
 
         // GET /api/books/{id}
-        // Отримання книги за унікальним ідентифікатором (HTTP 200 OK або HTTP 404 Not Found)
+        // Отримання книги за унікальним ідентифікатором — відкритий для всіх (без авторизації)
         [HttpGet("{id:guid}")]
+        [AllowAnonymous]
         [ProducesResponseType(typeof(BookDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetById([FromRoute] Guid id)
@@ -70,9 +77,54 @@ namespace Library.REST.Controllers
             return Ok(dto);
         }
 
+        // POST /api/books/{id}/borrow
+        // Бронювання / оренда книги — потребує авторизації (доступно User, Librarian, Admin)
+        [HttpPost("{id:guid}/borrow")]
+        [Authorize(Roles = "User,Librarian,Admin")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> Borrow([FromRoute] Guid id)
+        {
+            var book = await _bookService.ReadAsync(id);
+            if (book == null)
+            {
+                return NotFound(new { message = $"Книгу з ідентифікатором '{id}' не знайдено." });
+            }
+
+            if (!book.IsAvailable)
+            {
+                return BadRequest(new { message = $"Книга '{book.Title}' вже заброньована." });
+            }
+
+            book.IsAvailable = false;
+            await _bookService.UpdateAsync(book);
+
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!string.IsNullOrEmpty(userId))
+            {
+                var user = await _userManager.FindByIdAsync(userId);
+                if (user != null)
+                {
+                    user.BorrowedBookIds.Add(book.Id);
+                    user.BorrowHistory.Add(book.Id);
+                    await _userManager.UpdateAsync(user);
+                }
+            }
+
+            return Ok(new
+            {
+                message = $"Книгу '{book.Title}' успішно заброньовано.",
+                bookId = book.Id,
+                borrowedBy = User.Identity?.Name
+            });
+        }
+
         // POST /api/books
-        // Створення нової книги (HTTP 201 Created або HTTP 400 Bad Request)
+        // Створення нової книги — доступно лише Librarian або Admin
         [HttpPost]
+        [Authorize(Roles = "Librarian,Admin")]
         [ProducesResponseType(typeof(BookDto), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> Create([FromBody] CreateBookDto dto)
@@ -114,8 +166,9 @@ namespace Library.REST.Controllers
         }
 
         // PUT /api/books/{id}
-        // Оновлення існуючої книги (HTTP 200 OK або HTTP 404 Not Found)
+        // Оновлення існуючої книги — доступно лише Librarian або Admin
         [HttpPut("{id:guid}")]
+        [Authorize(Roles = "Librarian,Admin")]
         [ProducesResponseType(typeof(BookDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -160,8 +213,9 @@ namespace Library.REST.Controllers
         }
 
         // DELETE /api/books/{id}
-        // Видалення книги (HTTP 204 No Content або HTTP 404 Not Found)
+        // Видалення книги — доступно лише Admin
         [HttpDelete("{id:guid}")]
+        [Authorize(Roles = "Admin")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Delete([FromRoute] Guid id)
