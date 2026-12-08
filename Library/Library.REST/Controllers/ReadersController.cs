@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Library.Common.Services;
 using Library.Infrastructure.Models;
@@ -23,8 +24,9 @@ namespace Library.REST.Controllers
         }
 
         // GET /api/readers?page=1&amount=10
-        // Отримання списку читачів з підтримкою пагінації (HTTP 200 OK)
+        // Отримання списку читачів — доступно лише Librarian або Admin
         [HttpGet]
+        [Authorize(Roles = "Librarian,Admin")]
         [ProducesResponseType(typeof(IEnumerable<ReaderDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] int amount = 10)
         {
@@ -40,8 +42,9 @@ namespace Library.REST.Controllers
         }
 
         // GET /api/readers/{id}
-        // Отримання читача за унікальним ідентифікатором (HTTP 200 OK або HTTP 404 Not Found)
+        // Отримання читача за ID — доступно лише Librarian або Admin
         [HttpGet("{id:guid}")]
+        [Authorize(Roles = "Librarian,Admin")]
         [ProducesResponseType(typeof(ReaderDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetById([FromRoute] Guid id)
@@ -63,8 +66,9 @@ namespace Library.REST.Controllers
         }
 
         // POST /api/readers
-        // Створення нового читача (HTTP 201 Created або HTTP 400 Bad Request)
+        // Створення нового читача — доступно лише Librarian або Admin
         [HttpPost]
+        [Authorize(Roles = "Librarian,Admin")]
         [ProducesResponseType(typeof(ReaderDto), StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<IActionResult> Create([FromBody] CreateReaderDto dto)
@@ -98,8 +102,9 @@ namespace Library.REST.Controllers
         }
 
         // PUT /api/readers/{id}
-        // Оновлення даних читача (HTTP 200 OK або HTTP 404 Not Found)
+        // Оновлення даних читача — доступно лише Librarian або Admin
         [HttpPut("{id:guid}")]
+        [Authorize(Roles = "Librarian,Admin")]
         [ProducesResponseType(typeof(ReaderDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -136,8 +141,9 @@ namespace Library.REST.Controllers
         }
 
         // DELETE /api/readers/{id}
-        // Видалення читача (HTTP 204 No Content або HTTP 404 Not Found)
+        // Видалення читача — доступно лише Admin
         [HttpDelete("{id:guid}")]
+        [Authorize(Roles = "Admin")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Delete([FromRoute] Guid id)

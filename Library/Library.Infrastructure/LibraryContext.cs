@@ -1,12 +1,13 @@
 using System;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Library.Infrastructure.Models;
 
 namespace Library.Infrastructure
 {
-    // Контекст бази даних Entity Framework Core
-    public class LibraryContext : DbContext
+    // Контекст бази даних Entity Framework Core із підтримкою ASP.NET Core Identity
+    public class LibraryContext : IdentityDbContext<LibraryUser>
     {
         public DbSet<LibraryItemModel> LibraryItems => Set<LibraryItemModel>();
         public DbSet<BookModel> Books => Set<BookModel>();
